@@ -1,0 +1,26 @@
+{
+	"name": "catalogo-videojuegos",
+	"compatibility_date": "2026-03-01",
+	"main": "worker/index.ts",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*",
+			"/media/*"
+		]
+	},
+	"r2_buckets": [
+		{
+			"binding": "BUCKET",
+			"bucket_name": "catalogo-caratulas",
+			"preview_bucket_name": "catalogo-caratulas"
+		},
+		{
+			"bucket_name": "catalogo-caratulas",
+			"binding": "catalogo_caratulas",
+			"remote": true
+		}
+	]
+}

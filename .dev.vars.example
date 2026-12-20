@@ -1,0 +1,6 @@
+# Variables del Worker para desarrollo local (wrangler dev).
+# Copia este archivo a .dev.vars y rellena los valores.
+SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Clave gratuita de RAWG (https://rawg.io/apidocs) para autocompletar juegos.
+RAWG_API_KEY=
