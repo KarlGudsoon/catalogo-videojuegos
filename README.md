@@ -84,6 +84,21 @@ panel admin.
 - El bucket configurado en `wrangler.json` se llama `catalogo-caratulas`. Cámbialo
   si usas otro nombre.
 
+### Optimización antes de subir
+
+`src/lib/optimizarImagen.ts` reduce las fotos en el navegador, antes del envío:
+
+- Lado mayor máximo: **1200 px** (mantiene la proporción, no recorta).
+- Formato: **WebP** con calidad **0.72**; si el navegador no lo soporta, usa JPEG.
+- Respeta la rotación EXIF de fotos tomadas con el celular y elimina metadatos.
+- El panel admin muestra el tamaño antes/después y el porcentaje ahorrado.
+- Se optimizan la portada y la galería subidas desde el formulario. **No** se
+  tocan las portadas importadas desde RAWG: ya llegan redimensionadas.
+- Formatos aceptados: JPG, PNG, WebP y AVIF. **HEIC no es compatible**: configura
+  la cámara del iPhone en JPEG/Compatible o convierte la foto antes.
+- Las imágenes que ya estaban en R2 no se reprocesan automáticamente.
+- El Worker mantiene su límite de 5 MB por archivo como red de seguridad.
+
 ## Stock y disponibilidad
 
 - Cada juego tiene `cantidad` (entero >= 0).
@@ -208,7 +223,7 @@ src/
   data/juegos.ts       tipos y datos de ejemplo
   data/plataformas.ts  respaldo local de plataformas RAWG
   hooks/          useJuegos, useFiltros y useAuth (sesión + rol)
-  lib/            supabase, datos, auth, imágenes R2, RAWG, plataformas, slug, formateo, filtros
+  lib/            supabase, datos, auth, imágenes R2, optimización de imágenes, RAWG, plataformas, slug, formateo, filtros
   pages/          Catalogo, DetalleJuego, Login y Admin (CRUD)
   App.tsx         rutas, proveedor de auth y transición persistente
 worker/

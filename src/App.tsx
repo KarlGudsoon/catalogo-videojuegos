@@ -1,5 +1,6 @@
 import { lazy, Suspense, ViewTransition } from 'react'
 import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
+import { GestorScroll } from './components/GestorScroll'
 import { Layout } from './components/Layout'
 import { RutaAdmin } from './components/RutaAdmin'
 import { AuthProvider } from './hooks/useAuth'
@@ -63,6 +64,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <GestorScroll />
         <Routes>
           <Route element={<Estructura />}>
             <Route path="/" element={<Catalogo />} />

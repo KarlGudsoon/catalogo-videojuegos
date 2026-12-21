@@ -10,7 +10,7 @@ import { type ImagenJuego, type Juego } from '../data/juegos'
 import { useAuth } from '../hooks/useAuth'
 import { useJuegos } from '../hooks/useJuegos'
 import { invalidarJuegos } from '../hooks/useJuegos'
-import { formatearFecha, formatearPrecio } from '../lib/formato'
+import { formatearFecha, formatearPrecio, formatearTamano } from '../lib/formato'
 import {
   importarImagenDesdeUrl,
   limpiarImagenesRemotas,
@@ -30,6 +30,7 @@ import {
   resolverPlataforma,
   sincronizarPlataformasConRawg,
 } from '../lib/plataformas'
+import { optimizarImagen } from '../lib/optimizarImagen'
 import { generarSlug } from '../lib/slug'
 import { buscarJuegosRawg, obtenerJuegoRawg, type ResultadoRawg } from '../lib/rawg'
 
@@ -120,6 +121,8 @@ export function Admin() {
   const [galeria, setGaleria] = useState<ImagenFormulario[]>([])
   const [galeriaOriginal, setGaleriaOriginal] = useState<ImagenJuego[]>([])
   const [cargandoGaleria, setCargandoGaleria] = useState(false)
+  const [optimizando, setOptimizando] = useState(false)
+  const [ahorro, setAhorro] = useState<{ antes: number; despues: number } | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [errorForm, setErrorForm] = useState<string | null>(null)
   const [guardandoCantidadId, setGuardandoCantidadId] = useState<string | null>(null)
@@ -258,6 +261,7 @@ export function Admin() {
     setPortada(null)
     setGaleria([])
     setGaleriaOriginal([])
+    setAhorro(null)
     setErrorForm(null)
     setErrorRawg(null)
     setResultadosRawg([])
@@ -271,6 +275,7 @@ export function Admin() {
     for (const imagen of galeria) liberarVistaPrevia(imagen)
     setCreando(false)
     setEditando(juego)
+    setAhorro(null)
     setErrorForm(null)
     setErrorRawg(null)
     setResultadosRawg([])
@@ -305,6 +310,7 @@ export function Admin() {
     setPortada(null)
     setGaleria([])
     setGaleriaOriginal([])
+    setAhorro(null)
     setErrorForm(null)
     setErrorRawg(null)
     setResultadosRawg([])
@@ -312,18 +318,32 @@ export function Admin() {
     reset(valoresPorDefecto())
   }
 
-  const alCambiarPortada = (evento: ChangeEvent<HTMLInputElement>) => {
+  const alCambiarPortada = async (evento: ChangeEvent<HTMLInputElement>) => {
     const archivo = evento.target.files?.[0]
     evento.target.value = ''
     if (!archivo) return
-    descartarPortadaImportada()
-    liberarVistaPrevia(portada)
-    setPortada({
-      id: crearId(),
-      url: URL.createObjectURL(archivo),
-      ruta: null,
-      archivo,
-    })
+
+    setErrorForm(null)
+    setOptimizando(true)
+    try {
+      const optimizado = await optimizarImagen(archivo)
+      descartarPortadaImportada()
+      liberarVistaPrevia(portada)
+      setPortada({
+        id: crearId(),
+        url: URL.createObjectURL(optimizado.archivo),
+        ruta: null,
+        archivo: optimizado.archivo,
+      })
+      setAhorro({
+        antes: optimizado.bytesOriginales,
+        despues: optimizado.bytesOptimizados,
+      })
+    } catch (e: unknown) {
+      setErrorForm(e instanceof Error ? e.message : 'No se pudo optimizar la imagen.')
+    } finally {
+      setOptimizando(false)
+    }
   }
 
   const quitarPortada = () => {
@@ -332,17 +352,41 @@ export function Admin() {
     setPortada(null)
   }
 
-  const alAgregarGaleria = (evento: ChangeEvent<HTMLInputElement>) => {
+  const alAgregarGaleria = async (evento: ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(evento.target.files ?? [])
     evento.target.value = ''
     if (archivos.length === 0) return
-    const nuevas = archivos.map((archivo) => ({
-      id: crearId(),
-      url: URL.createObjectURL(archivo),
-      ruta: null,
-      archivo,
-    }))
-    setGaleria((actual) => [...actual, ...nuevas])
+
+    setErrorForm(null)
+    setOptimizando(true)
+    const nuevas: ImagenFormulario[] = []
+    let antes = 0
+    let despues = 0
+    let primerError: string | null = null
+
+    try {
+      for (const archivo of archivos) {
+        try {
+          const optimizado = await optimizarImagen(archivo)
+          antes += optimizado.bytesOriginales
+          despues += optimizado.bytesOptimizados
+          nuevas.push({
+            id: crearId(),
+            url: URL.createObjectURL(optimizado.archivo),
+            ruta: null,
+            archivo: optimizado.archivo,
+          })
+        } catch (e: unknown) {
+          primerError ??= e instanceof Error ? e.message : 'No se pudo optimizar la imagen.'
+        }
+      }
+
+      if (nuevas.length > 0) setGaleria((actual) => [...actual, ...nuevas])
+      if (antes > 0) setAhorro({ antes, despues })
+      if (primerError) setErrorForm(primerError)
+    } finally {
+      setOptimizando(false)
+    }
   }
 
   const quitarImagenGaleria = (id: string) => {
@@ -823,7 +867,7 @@ export function Admin() {
                 <div>
                   <p className="block text-sm font-medium text-slate-200">Portada</p>
                   <p className="mt-1 text-xs text-slate-400">
-                    Imagen principal. Se sube a Cloudflare R2.
+                    Imagen principal. Se optimiza a WebP (máx. 1200 px) antes de subir a R2.
                   </p>
                 </div>
                 {portada && (
@@ -851,7 +895,7 @@ export function Admin() {
                     Galería ({galeria.length})
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
-                    Capturas o imágenes extra del juego (opcional).
+                    Capturas o imágenes extra del juego (opcional). También se optimizan.
                   </p>
                 </div>
                 <label className="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-500 hover:text-white">
@@ -917,6 +961,23 @@ export function Admin() {
                 </div>
               )}
             </div>
+
+            {optimizando && (
+              <p
+                role="status"
+                className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-200"
+              >
+                Optimizando imágenes…
+              </p>
+            )}
+
+            {!optimizando && ahorro && ahorro.antes > 0 && (
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+                Imágenes optimizadas: {formatearTamano(ahorro.antes)} →{' '}
+                {formatearTamano(ahorro.despues)} (
+                {Math.round((1 - ahorro.despues / ahorro.antes) * 100)}% menos)
+              </p>
+            )}
 
             {errorForm && (
               <div
