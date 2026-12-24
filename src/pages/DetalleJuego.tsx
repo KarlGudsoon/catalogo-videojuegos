@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ViewTransition } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BotonWhatsapp } from '../components/BotonWhatsapp'
+import { CondicionBadge } from '../components/CondicionBadge'
 import { DisponibilidadBadge } from '../components/DisponibilidadBadge'
 import { Portada } from '../components/Portada'
 import type { ImagenJuego } from '../data/juegos'
@@ -9,6 +11,7 @@ import { formatearPrecio } from '../lib/formato'
 import { obtenerGaleria } from '../lib/juegos'
 import { nombrePortada, nombrePrecio, nombreTitulo } from '../lib/transiciones'
 import { Plataforma } from '../components/Plataforma'
+import { VisorImagenes } from '../components/VisorImagenes'
 
 function DetalleSkeleton() {
   return (
@@ -37,6 +40,7 @@ export function DetalleJuego() {
   const juego = juegos?.find((item) => item.slug === slug)
   const [galeria, setGaleria] = useState<ImagenJuego[]>([])
   const [cargandoGaleria, setCargandoGaleria] = useState(false)
+  const [indiceVisor, setIndiceVisor] = useState<number | null>(null)
 
   useEffect(() => {
     if (!juego?.id) {
@@ -158,6 +162,7 @@ export function DetalleJuego() {
               </span>
             </ViewTransition>
             <DisponibilidadBadge disponibilidad={juego.disponibilidad} />
+            <CondicionBadge condicion={juego.condicion} />
           </div>
 
           <p className="mt-6 max-w-3xl text-base leading-7 text-slate-300">
@@ -196,6 +201,8 @@ export function DetalleJuego() {
               </dd>
             </div>
           </dl>
+
+          <BotonWhatsapp juego={juego} />
         </div>
       </div>
 
@@ -233,11 +240,11 @@ export function DetalleJuego() {
               const alt = imagen.alt || `Captura ${indice + 1} de ${juego.titulo}`
               return (
                 <li key={imagen.id}>
-                  <a
-                    href={imagen.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="group block overflow-hidden rounded-xl border border-slate-800 bg-slate-950 transition hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                  <button
+                    type="button"
+                    onClick={() => setIndiceVisor(indice)}
+                    aria-label={`Ampliar ${alt}`}
+                    className="group relative block w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950 text-left transition hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                   >
                     <img
                       src={imagen.url}
@@ -246,8 +253,13 @@ export function DetalleJuego() {
                       decoding="async"
                       className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                     />
-                    <span className="sr-only">(se abre en una pestaña nueva)</span>
-                  </a>
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-2 right-2 rounded-md bg-slate-950/80 px-2 py-1 text-xs text-slate-200 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                    >
+                      Ampliar ⤢
+                    </span>
+                  </button>
                 </li>
               )
             })}
@@ -260,6 +272,15 @@ export function DetalleJuego() {
           </p>
         )}
       </section>
+
+      {indiceVisor !== null && galeria[indiceVisor] && (
+        <VisorImagenes
+          imagenes={galeria}
+          indice={indiceVisor}
+          onCambiar={setIndiceVisor}
+          onCerrar={() => setIndiceVisor(null)}
+        />
+      )}
     </article>
   )
 }

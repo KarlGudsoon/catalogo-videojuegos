@@ -37,57 +37,53 @@ const reglas: Array<{
     prueba: (n) => n === "playstation 5",
     icono: playstation5,
     nombre: "PlayStation 5",
-    className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-white",
+    className: "flex px-2 py-4 items-center justify-center rounded-md bg-white",
   },
   {
     prueba: (n) => n === "playstation 4",
     icono: playstation4,
     nombre: "PlayStation 4",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-blue-800",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-blue-800",
   },
   {
     prueba: (n) => n === "playstation 3",
     icono: playstation3,
     nombre: "PlayStation 3",
-    className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-black",
+    className: "flex px-2 py-4 items-center justify-center rounded-md bg-black",
   },
   {
     prueba: (n) => n === "playstation 2",
     icono: playstation2,
     nombre: "PlayStation 2",
-    className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-black",
+    className: "flex px-2 py-4 items-center justify-center rounded-md bg-black",
   },
   {
     prueba: (n) => n === "playstation",
     icono: playstation,
     nombre: "PlayStation",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-gray-700",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-gray-700",
   },
   {
     prueba: (n) => n === "xbox",
     icono: xbox,
     nombre: "Xbox",
-    className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-black",
+    className: "flex px-2 py-4 items-center justify-center rounded-md bg-black",
   },
   {
     prueba: (n) => n === "xbox 360",
     icono: xbox360,
     nombre: "Xbox 360",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-gray-300",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-gray-300",
   },
   {
     prueba: (n) => n === "xbox one",
     icono: xboxone,
     nombre: "Xbox One",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-[#0F780F]",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-[#0F780F]",
   },
   {
     // n ya viene en minúsculas: cubre S|X, X|S, Series X y Series S.
@@ -95,21 +91,21 @@ const reglas: Array<{
     icono: xboxseries,
     nombre: "Xbox Series",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md invert bg-[#F089F0]",
+      "flex px-2 py-4 items-center justify-center rounded-md invert bg-[#F089F0]",
   },
   {
     prueba: (n) => n === "nintendo switch",
     icono: nintendoSwitch,
     nombre: "Nintendo Switch",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-red-600",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-red-600",
   },
   {
     prueba: (n) => n === "nintendo switch 2",
     icono: nintendoSwitch2,
     nombre: "Nintendo Switch 2",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-red-600",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-red-600",
   },
   {
     prueba: (n) =>
@@ -120,14 +116,14 @@ const reglas: Array<{
     icono: nintendo,
     nombre: "Nintendo",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-red-600",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-red-600",
   },
   {
     prueba: (n) => n === "pc" || n.includes("windows"),
     icono: pc,
     nombre: "PC",
     className:
-      "flex h-6 min-w-8 px-2 py-4 items-center justify-center rounded-md bg-cyan-600",
+      "flex px-2 py-4 items-center justify-center rounded-md bg-cyan-600",
   },
   {
     prueba: (n) =>

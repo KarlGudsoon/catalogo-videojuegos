@@ -1,10 +1,16 @@
-import type { Disponibilidad, Juego } from '../data/juegos'
+import {
+  etiquetasCondicion,
+  type Condicion,
+  type Disponibilidad,
+  type Juego,
+} from '../data/juegos'
 
 export interface Filtros {
   busqueda: string
   genero: string
   plataforma: string
   disponibilidad: 'todos' | Disponibilidad
+  condicion: 'todos' | Condicion
 }
 
 export const filtrosIniciales: Filtros = {
@@ -12,6 +18,7 @@ export const filtrosIniciales: Filtros = {
   genero: 'todos',
   plataforma: 'todos',
   disponibilidad: 'todos',
+  condicion: 'todos',
 }
 
 /** Comparación sin distinción de mayúsculas ni acentos. */
@@ -39,6 +46,9 @@ export function filtrarJuegos(juegos: Juego[], filtros: Filtros): Juego[] {
     ) {
       return false
     }
+    if (filtros.condicion !== 'todos' && juego.condicion !== filtros.condicion) {
+      return false
+    }
     if (!texto) return true
 
     const campos = [
@@ -46,6 +56,7 @@ export function filtrarJuegos(juegos: Juego[], filtros: Filtros): Juego[] {
       juego.desarrollador,
       juego.genero,
       juego.plataforma,
+      etiquetasCondicion[juego.condicion],
     ]
     return campos.some((campo) => normalizar(campo).includes(texto))
   })

@@ -1,5 +1,7 @@
 import {
+  etiquetasCondicion,
   etiquetasDisponibilidad,
+  type Condicion,
   type Disponibilidad,
 } from '../data/juegos'
 import { type Filtros, filtrosIniciales } from '../lib/filtros'
@@ -33,14 +35,15 @@ export function Filtros({
     filtros.busqueda.trim() !== '' ||
     filtros.genero !== 'todos' ||
     filtros.plataforma !== 'todos' ||
-    filtros.disponibilidad !== 'todos'
+    filtros.disponibilidad !== 'todos' ||
+    filtros.condicion !== 'todos'
 
   return (
     <section
       aria-label="Búsqueda y filtros"
       className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
         <div className="sm:col-span-2 xl:col-span-1">
           <label htmlFor="busqueda" className={claseEtiqueta}>
             Buscar
@@ -115,6 +118,27 @@ export function Filtros({
             ).map((valor) => (
               <option key={valor} value={valor}>
                 {etiquetasDisponibilidad[valor]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="condicion" className={claseEtiqueta}>
+            Condición
+          </label>
+          <select
+            id="condicion"
+            value={filtros.condicion}
+            onChange={(e) =>
+              actualizar({ condicion: e.target.value as Filtros['condicion'] })
+            }
+            className={claseControl}
+          >
+            <option value="todos">Todas</option>
+            {(Object.keys(etiquetasCondicion) as Condicion[]).map((valor) => (
+              <option key={valor} value={valor}>
+                {etiquetasCondicion[valor]}
               </option>
             ))}
           </select>

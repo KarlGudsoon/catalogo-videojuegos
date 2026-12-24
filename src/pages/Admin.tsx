@@ -4,12 +4,24 @@ import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Portada } from '../components/Portada'
+import { CondicionBadge } from '../components/CondicionBadge'
 import { DisponibilidadBadge } from '../components/DisponibilidadBadge'
 import { Plataforma } from '../components/Plataforma'
-import { type ImagenJuego, type Juego } from '../data/juegos'
+import {
+  etiquetasCondicion,
+  type Condicion,
+  type ImagenJuego,
+  type Juego,
+} from '../data/juegos'
 import { useAuth } from '../hooks/useAuth'
 import { useJuegos } from '../hooks/useJuegos'
 import { invalidarJuegos } from '../hooks/useJuegos'
+import {
+  esTelefonoValido,
+  guardarTelefonoWhatsapp,
+  normalizarTelefono,
+  useTelefonoWhatsapp,
+} from '../lib/ajustes'
 import { formatearFecha, formatearPrecio, formatearTamano } from '../lib/formato'
 import {
   importarImagenDesdeUrl,
@@ -52,6 +64,7 @@ const esquema = z.object({
     .max(2100, 'Año no válido'),
   precio: z.coerce.number().int('Usa pesos enteros').min(0, 'No puede ser negativo'),
   cantidad: z.coerce.number().int('Usa unidades enteras').min(0, 'No puede ser negativa'),
+  condicion: z.enum(['nuevo', 'usado']),
   colorA: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color no válido'),
   colorB: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color no válido'),
 })
@@ -87,6 +100,7 @@ function valoresPorDefecto(): FormEntrada {
     anio: new Date().getFullYear(),
     precio: 0,
     cantidad: 0,
+    condicion: 'nuevo',
     colorA: '#334155',
     colorB: '#0f172a',
   }
@@ -103,6 +117,7 @@ function valoresJuego(juego: Juego): FormEntrada {
     anio: juego.anio,
     precio: juego.precio,
     cantidad: juego.cantidad,
+    condicion: juego.condicion,
     colorA: juego.colores[0],
     colorB: juego.colores[1],
   }
@@ -115,6 +130,15 @@ function liberarVistaPrevia(imagen: ImagenFormulario | null) {
 export function Admin() {
   const { usuario } = useAuth()
   const { juegos, cargando, error, recargar } = useJuegos()
+  const {
+    telefono,
+    cargando: cargandoTelefono,
+    error: errorCargaTelefono,
+  } = useTelefonoWhatsapp()
+  const [telefonoForm, setTelefonoForm] = useState('')
+  const [guardandoTelefono, setGuardandoTelefono] = useState(false)
+  const [errorTelefono, setErrorTelefono] = useState<string | null>(null)
+  const [mensajeTelefono, setMensajeTelefono] = useState<string | null>(null)
   const [editando, setEditando] = useState<Juego | null>(null)
   const [creando, setCreando] = useState(false)
   const [portada, setPortada] = useState<ImagenFormulario | null>(null)
@@ -186,6 +210,10 @@ export function Admin() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!cargandoTelefono) setTelefonoForm(telefono)
+  }, [cargandoTelefono, telefono])
+
   const plataformaActual = watch('plataforma')
   const opcionesPlataforma = useMemo(() => {
     if (!plataformaActual || plataformas.includes(plataformaActual)) {
@@ -209,6 +237,31 @@ export function Admin() {
       )
     } finally {
       setSincronizandoPlataformas(false)
+    }
+  }
+
+  const guardarWhatsapp = async () => {
+    setErrorTelefono(null)
+    setMensajeTelefono(null)
+    const digitos = normalizarTelefono(telefonoForm)
+    if (digitos && !esTelefonoValido(digitos)) {
+      setErrorTelefono('Ingresa un número válido de 8 a 15 dígitos, con código de país.')
+      return
+    }
+
+    setGuardandoTelefono(true)
+    try {
+      const guardado = await guardarTelefonoWhatsapp(digitos)
+      setTelefonoForm(guardado)
+      setMensajeTelefono(
+        guardado ? 'Número de WhatsApp guardado.' : 'Número de WhatsApp eliminado.',
+      )
+    } catch (e: unknown) {
+      setErrorTelefono(
+        e instanceof Error ? e.message : 'No se pudo guardar el teléfono.',
+      )
+    } finally {
+      setGuardandoTelefono(false)
     }
   }
 
@@ -241,7 +294,14 @@ export function Admin() {
       .trim()
     if (!texto) return juegosOrdenados
     return juegosOrdenados.filter((juego) =>
-      [juego.titulo, juego.desarrollador, juego.genero, juego.plataforma, juego.slug].some(
+      [
+        juego.titulo,
+        juego.desarrollador,
+        juego.genero,
+        juego.plataforma,
+        juego.slug,
+        etiquetasCondicion[juego.condicion],
+      ].some(
         (campo) =>
           campo
             .normalize('NFD')
@@ -543,6 +603,7 @@ export function Admin() {
         precio: datos.precio,
         cantidad,
         disponibilidad: cantidad > 0 ? 'disponible' : 'agotado',
+        condicion: datos.condicion,
         colores: [datos.colorA, datos.colorB],
         caratula: portadaFinal.url,
         caratulaRuta: portadaFinal.ruta,
@@ -646,6 +707,7 @@ export function Admin() {
     precio: Number(watch('precio') || 0),
     cantidad: cantidadActual,
     disponibilidad: cantidadActual > 0 ? 'disponible' : 'agotado',
+    condicion: watch('condicion') || 'nuevo',
     colores: [watch('colorA') || '#334155', watch('colorB') || '#0f172a'],
     caratula: portada?.url ?? null,
   }
@@ -837,6 +899,15 @@ export function Admin() {
               <Campo label="Cantidad" error={errors.cantidad?.message}>
                 <input type="number" min={0} step={1} {...register('cantidad')} className={claseInput} />
               </Campo>
+              <Campo label="Condición" error={errors.condicion?.message}>
+                <select {...register('condicion')} className={claseInput}>
+                  {(Object.keys(etiquetasCondicion) as Condicion[]).map((valor) => (
+                    <option key={valor} value={valor}>
+                      {etiquetasCondicion[valor]}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
               <Campo label="Color portada 1" error={errors.colorA?.message}>
                 <input type="color" {...register('colorA')} className={claseColor} />
               </Campo>
@@ -1027,6 +1098,68 @@ export function Admin() {
         </form>
       ) : (
         <div className="mt-8 space-y-4">
+          <section
+            className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6"
+            aria-labelledby="whatsapp-titulo"
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+                  Contacto
+                </p>
+                <h2
+                  id="whatsapp-titulo"
+                  className="mt-1.5 text-lg font-semibold text-white"
+                >
+                  WhatsApp
+                </h2>
+                <label className="mt-3 block max-w-sm">
+                  <span className="block text-sm font-medium text-slate-200">
+                    Número de teléfono
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-400">
+                    Con código de país, sin + (ej: 56912345678). Se usa en los
+                    juegos disponibles; déjalo vacío para ocultar el botón.
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    value={telefonoForm}
+                    disabled={cargandoTelefono || guardandoTelefono}
+                    onChange={(e) => setTelefonoForm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void guardarWhatsapp()
+                      }
+                    }}
+                    placeholder="56912345678"
+                    className={claseInput}
+                  />
+                </label>
+                {(errorTelefono || (!cargandoTelefono && errorCargaTelefono)) && (
+                  <p role="alert" className="mt-2 text-xs text-rose-300">
+                    {errorTelefono || errorCargaTelefono}
+                  </p>
+                )}
+                {mensajeTelefono && (
+                  <p role="status" className="mt-2 text-xs text-emerald-300">
+                    {mensajeTelefono}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void guardarWhatsapp()}
+                disabled={cargandoTelefono || guardandoTelefono}
+                className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {guardandoTelefono ? 'Guardando…' : 'Guardar teléfono'}
+              </button>
+            </div>
+          </section>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-400">
               {juegosVisibles.length} de {juegosOrdenados.length} juegos
@@ -1067,6 +1200,7 @@ export function Admin() {
                     <th className="px-4 py-3">Plataforma</th>
                     <th className="px-4 py-3">Precio</th>
                     <th className="px-4 py-3">Cantidad</th>
+                    <th className="px-4 py-3">Condición</th>
                     <th className="px-4 py-3">Estado</th>
                     <th className="px-4 py-3">Acciones</th>
                   </tr>
@@ -1074,21 +1208,21 @@ export function Admin() {
                 <tbody>
                   {cargando && (
                     <tr>
-                      <td className="px-4 py-6 text-slate-400" colSpan={7}>
+                      <td className="px-4 py-6 text-slate-400" colSpan={8}>
                         Cargando juegos…
                       </td>
                     </tr>
                   )}
                   {!cargando && juegosOrdenados.length === 0 && (
                     <tr>
-                      <td className="px-4 py-6 text-slate-400" colSpan={7}>
+                      <td className="px-4 py-6 text-slate-400" colSpan={8}>
                         No hay juegos. Crea el primero.
                       </td>
                     </tr>
                   )}
                   {!cargando && juegosOrdenados.length > 0 && juegosVisibles.length === 0 && (
                     <tr>
-                      <td className="px-4 py-6 text-slate-400" colSpan={7}>
+                      <td className="px-4 py-6 text-slate-400" colSpan={8}>
                         No hay juegos que coincidan con “{busquedaAdmin}”.
                       </td>
                     </tr>
@@ -1133,6 +1267,9 @@ export function Admin() {
                           {guardandoCantidadId === juego.id ? '…' : '-1'}
                         </button>
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <CondicionBadge condicion={juego.condicion} />
                     </td>
                     <td className="px-4 py-3">
                       <DisponibilidadBadge disponibilidad={juego.disponibilidad} />

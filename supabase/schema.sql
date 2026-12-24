@@ -2,6 +2,7 @@
 -- Ejecutar una sola vez en el SQL Editor de Supabase.
 
 create type public.disponibilidad as enum ('disponible', 'agotado', 'reservado');
+create type public.condicion as enum ('nuevo', 'usado');
 
 create table public.juegos (
   id uuid primary key default gen_random_uuid(),
@@ -16,7 +17,8 @@ create table public.juegos (
   disponibilidad public.disponibilidad not null default 'disponible',
   colores text[] not null default '{}',
   caratula text,
-  fecha_registro timestamptz not null default now()
+  fecha_registro timestamptz not null default now(),
+  condicion public.condicion not null default 'nuevo'
 );
 
 alter table public.juegos enable row level security;

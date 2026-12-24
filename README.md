@@ -21,6 +21,8 @@ por partes.
 - Autocompletado de datos por título desde RAWG (vía Worker/admin, sin exponer la key)
 - Plataformas guardadas en Supabase y seleccionables en el admin (sincronizables con RAWG)
 - Fecha de registro por juego (`fecha_registro`) y orden configurable en la tabla admin
+- Condición `nuevo` / `usado` por juego, editable en admin y filtrable en el catálogo
+- Botón de contacto por WhatsApp en la ficha, con número configurable en `/admin`
 - Pulido UI/accesibilidad: enlace “saltar al contenido”, foco visible consistente,
   estados de carga/error/vacío más claros, mejor maquetado responsive, etiquetas/ARIA
   en formularios y avisos, y detalles de galería/portadas más accesibles
@@ -30,7 +32,8 @@ por partes.
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En el SQL Editor, ejecuta `supabase/schema.sql`, `supabase/seed.sql`,
    `supabase/admin.sql`, `supabase/parte5.sql`, `supabase/parte6_cantidad.sql`,
-   `supabase/parte7_plataformas.sql` y `supabase/parte8_fecha_registro.sql`.
+   `supabase/parte7_plataformas.sql`, `supabase/parte8_fecha_registro.sql`,
+   `supabase/parte9_condicion.sql` y `supabase/parte10_whatsapp.sql`.
 3. Copia `.env.example` a `.env.local` y completa:
 
 ```bash
@@ -144,6 +147,37 @@ En el formulario admin hay un buscador “Autocompletar con RAWG”:
 - Si no hay fecha (modo demo o migración pendiente), esos juegos se agrupan al
   final y se ordenan por título.
 
+## Condición (nuevo / usado)
+
+- `supabase/parte9_condicion.sql` crea el enum `public.condicion` y añade
+  `juegos.condicion` con valor por defecto `'nuevo'`. Los juegos existentes
+  quedan como **Nuevo** al ejecutar la migración.
+- Es independiente de `cantidad` y `disponibilidad`: no altera el trigger de
+  stock.
+- En `/admin` se selecciona en el formulario y se muestra en una columna de la
+  tabla; el buscador del panel también encuentra “Nuevo” y “Usado”.
+- En el catálogo hay filtro **Condición** y etiqueta en tarjetas y fichas.
+- Si aún no se ejecutó el SQL, la app sigue funcionando con `'nuevo'` como
+  valor de respaldo.
+
+## Contacto por WhatsApp
+
+- `supabase/parte10_whatsapp.sql` crea `public.ajustes`, una tabla de una sola
+  fila con el teléfono de contacto: lectura pública y escrituras solo para
+  administradores (`public.es_admin()`).
+- En `/admin` hay una sección **Contacto / WhatsApp** donde se guarda un número
+  único para todo el catálogo. Se normaliza a solo dígitos con código de país
+  (ejemplo: `56912345678`, sin `+`, espacios ni guiones; 8 a 15 dígitos).
+  Dejarlo vacío oculta el botón.
+- En `/juegos/:slug` aparece **«Consultar por WhatsApp»** solo si el juego está
+  disponible (`cantidad > 0`) y hay teléfono configurado. Abre
+  `https://wa.me/<número>?text=...` en una pestaña nueva con el mensaje
+  prellenado: `Hola, me interesa [Título] — [Plataforma], [Condición], $[precio]. ¿Está disponible?`
+- Ten en cuenta que el número queda visible para quien abre el enlace `wa.me`;
+  es inherente al botón de WhatsApp.
+- Si la migración aún no se ejecutó, la ficha carga normalmente y el botón
+  permanece oculto.
+
 ## Transiciones entre catálogo y detalle
 
 Se usa `<ViewTransition>` de React 19.3. El contenido de la ruta está dentro de
@@ -155,6 +189,14 @@ hacen el camino inverso.
 
 `Juego.caratula` y la galería usan URLs servidas por `/media/*` (R2). La
 transición se mantiene igual porque envuelve al contenedor de portada.
+
+Las capturas de la ficha abren un visor en la misma página
+(`src/components/VisorImagenes.tsx`), sin pestañas nuevas: imagen a pantalla
+completa, flechas, contador, `Escape`, teclas `←`/`→` y deslizamiento táctil.
+
+`src/components/GestorScroll.tsx` corrige el scroll de navegación: las páginas de
+detalle/admin/login abren arriba y el catálogo conserva la posición al volver
+(los filtros ya se mantenían con `useFiltros`).
 
 Las animaciones se desactivan con `prefers-reduced-motion`.
 
@@ -219,11 +261,11 @@ npm run deploy      # build + wrangler deploy
 
 ```
 src/
-  components/     Layout, JuegoCard, Portada, DisponibilidadBadge, Filtros, Plataforma
+  components/     Layout, JuegoCard, Portada, DisponibilidadBadge, CondicionBadge, BotonWhatsapp, Filtros, Plataforma, GestorScroll, VisorImagenes
   data/juegos.ts       tipos y datos de ejemplo
   data/plataformas.ts  respaldo local de plataformas RAWG
   hooks/          useJuegos, useFiltros y useAuth (sesión + rol)
-  lib/            supabase, datos, auth, imágenes R2, optimización de imágenes, RAWG, plataformas, slug, formateo, filtros
+  lib/            supabase, ajustes, whatsapp, datos, auth, imágenes R2, optimización de imágenes, RAWG, plataformas, slug, formateo, filtros
   pages/          Catalogo, DetalleJuego, Login y Admin (CRUD)
   App.tsx         rutas, proveedor de auth y transición persistente
 worker/
@@ -237,6 +279,8 @@ supabase/
   parte6_cantidad.sql stock/cantidad y disponibilidad automática
   parte7_plataformas.sql tabla de plataformas RAWG + RLS
   parte8_fecha_registro.sql fecha de alta + índice para ordenar
+  parte9_condicion.sql    condición nuevo/usado + índice
+  parte10_whatsapp.sql    tabla de ajustes con teléfono de WhatsApp + RLS
 wrangler.json     Worker + static assets + binding R2
 ```
 
@@ -257,6 +301,7 @@ Ejecuta en el SQL Editor, en este orden:
 ```text
 schema.sql → seed.sql → admin.sql → parte5.sql → parte6_cantidad.sql
            → parte7_plataformas.sql → parte8_fecha_registro.sql
+           → parte9_condicion.sql → parte10_whatsapp.sql
 ```
 
 Crea el usuario administrador con el SQL indicado en `admin.sql`.
@@ -304,6 +349,8 @@ npm run deploy         # build + wrangler deploy
 - En `/admin`, subir una portada y comprobar que la URL `/media/...` responde.
 - Si configuraste `RAWG_API_KEY`, probar “Buscar en RAWG” y el botón de
   sincronización de plataformas.
+- En `/admin`, guardar el teléfono de WhatsApp y comprobar «Consultar por
+  WhatsApp» en un juego disponible (y que no aparece en uno agotado).
 
 
 

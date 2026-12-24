@@ -47,10 +47,30 @@
   animation-duration: 300ms;
 }
 
+/* Aparición del visor de capturas */
+@keyframes visor-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.visor-imagen {
+  animation: visor-entrada 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+
+  .visor-imagen {
+    animation: none;
   }
 }

@@ -5,6 +5,13 @@ export const etiquetasDisponibilidad: Record<Disponibilidad, string> = {
   agotado: 'Agotado',
 }
 
+export type Condicion = 'nuevo' | 'usado'
+
+export const etiquetasCondicion: Record<Condicion, string> = {
+  nuevo: 'Nuevo',
+  usado: 'Usado',
+}
+
 export interface ImagenJuego {
   id: string
   juegoId: string
@@ -28,6 +35,8 @@ export interface Juego {
   /** Cantidad en stock. La disponibilidad se deriva de este valor. */
   cantidad: number
   disponibilidad: Disponibilidad
+  /** Estado físico del ejemplar: nuevo o usado. */
+  condicion: Condicion
   /** Par de colores para generar la portada de ejemplo. */
   colores: [string, string]
   /** URL pública de la portada (servida por /media o externa en demos). */
@@ -40,10 +49,13 @@ export interface Juego {
   fechaRegistro?: string | null
 }
 
-function conDisponibilidad<T extends Omit<Juego, 'disponibilidad'>>(juego: T): Juego {
+function conDisponibilidad<
+  T extends Omit<Juego, 'disponibilidad' | 'condicion'>,
+>(juego: T): Juego {
   return {
     ...juego,
     disponibilidad: juego.cantidad > 0 ? 'disponible' : 'agotado',
+    condicion: 'nuevo',
   }
 }
 

@@ -19,9 +19,10 @@ export function Portada({ juego, className = "" }: PortadaProps) {
       }}
     >
       <Plataforma
-        className="absolute top-2 left-2 z-50 bg-black/50 rounded-md text-xs font-semibold text-amber-50 backdrop-blur-sm"
+        className="absolute top-2 left-2 z-50 rounded-md text-xs font-semibold text-center text-amber-50"
         nombre={juego.plataforma}
         mostrarNombre={false}
+        iconoGrande={false}
       />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.25),transparent_55%)]" />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
